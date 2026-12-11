@@ -48,6 +48,7 @@ setup(
 		'console_scripts': [
 			'minidump = minidump.__main__:run',
 			'minidump-delta = minidump.delta:main',
+			'minidump-consult = minidump.consult:main',
 		],
 	}
 )

@@ -18,3 +18,8 @@ build:
 
 test-delta:
 	python3 tests/test_delta.py
+
+test-consult:
+	python3 tests/test_consult.py
+
+test: test-delta test-consult
