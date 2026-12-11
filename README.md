@@ -281,6 +281,33 @@ python -m minidump.consult verify /var/lib/consult
 python3 tests/consult_harness.py scenario --root /tmp/consult-demo --size-mib 16
 ```
 
+# 会诊库网络服务与在线合流入口（consultnet）
+
+在 `minidump.consult` 本地库之上，仓库新增仅依赖标准库的 `consultnet` 层，
+实现题面的**甲站/乙站独立网络服务 + 在线合流入口**。完整设计、API 契约、
+一致性论证与验收证据见 [MERGE.md](MERGE.md)；要点：
+
+* `python -m consultnet.station` 启动会诊库网络服务（甲/乙各一进程/容器，
+  各自挂载独立持久库目录）：原子批次（含 `Idempotency-Key` 幂等）、
+  目录查询、按名/按 SHA-256 逐字节取回、保留视图、批次台账。
+* `python -m consultnet.console` 启动值班员在线合流入口（中文 Web 控制台，
+  默认 `http://127.0.0.1:8088/`）：选择两张工单与两站内容相同的起始视图，
+  按共同清单逐项三方对照——两侧一致即采用；仅一侧偏离共同清单则采用该侧；
+  双方都偏离则标 `待核对`，可分别取回两侧原件（或看到一侧已撤下）并选定
+  最终侧。
+* 合流数据面以令牌桶限速（默认 2 MiB/s）把甲站独有原件（含 24 MiB 不可压缩
+  件）与待核对两侧结果复制进乙站持久卷；持续批次下通过快照-发布-切换的
+  收敛循环保证不丢变更、编号相同的不同批次按来源分别入账；接管后甲站 `/v1/`
+  透明代理到乙站合并工单，在途请求无需重试；甲站关停并卸下存储后乙站仍
+  独立服务。
+* 容器拓扑：`docker compose -f deploy/docker-compose.yml up -d --build`
+  （甲 `:18081`、乙 `:18082`、合流入口 `:18083`，各自命名卷）。
+* 验收：`python3 tests/merge_harness.py acceptance --mode local`
+  （默认即 24 MiB / 2 MiB/s / 250 ms 批次 / 3 s SLA 的完整场景；
+  本机实测 1017 项断言全过，证据见 `tests/evidence/merge-acceptance-24mib.json`）；
+  快速测试 `python3 tests/test_merge.py`（或 `make test-merge`）。
+  Compose 全流程（含停甲删卷后校验）：`bash deploy/acceptance-compose.sh`。
+
 # Creating minidump file
 The ```createminidump.py``` script in the utils folder uses the Windows API to create minidump files. This script can also dump processes running on a different user context by enabling ```SeDebugPrivilege```.  
 Of course it only works if you are running it as administrator or a use that has ```SeDebugPrivilege```.

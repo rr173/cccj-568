@@ -22,4 +22,10 @@ test-delta:
 test-consult:
 	python3 tests/test_consult.py
 
-test: test-delta test-consult
+test-merge:
+	python3 tests/test_merge.py
+
+acceptance-merge:
+	python3 tests/merge_harness.py acceptance --mode local --resolve-side a
+
+test: test-delta test-consult test-merge

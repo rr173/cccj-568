@@ -1,0 +1,111 @@
+# 会诊两站在线合流拓扑：
+#   station-a      甲站客户入口（独立容器 + 独立持久卷 station-a-data）
+#   station-b      乙站客户入口 + 合流作业/合并工单承载（独立卷 station-b-data）
+#   merge-console  在线合流入口（Web 控制台 + 编排网关，无状态；
+#                  所有合流产物都持久化在乙站卷中）
+#
+# 用法：
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#   open http://127.0.0.1:18083/
+#   bash deploy/acceptance-compose.sh
+#   docker compose -f deploy/docker-compose.yml down -v
+name: consult-merge
+
+services:
+  station-a:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: consultnet:latest
+    container_name: consult-station-a
+    environment:
+      STATION_ID: "A"
+      STATION_NAME: "甲站"
+      STATION_HOST: "0.0.0.0"
+      STATION_PORT: "8080"
+      CONSULT_LIB_ROOT: "/data/consult"
+      STATION_ADVERTISE_URL: "http://station-a:8080"
+      MERGE_RATE_BYTES_PER_SEC: "2097152"
+      CONSULT_DEFAULT_TICKET: "WO-CONSULT-MERGE-20261211"
+    volumes:
+      - station-a-data:/data/consult
+    ports:
+      - "18081:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).status==200 else 1)"]
+      interval: "2s"
+      timeout: "5s"
+      retries: 30
+      start_period: "5s"
+    restart: "unless-stopped"
+
+  station-b:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: consultnet:latest
+    container_name: consult-station-b
+    environment:
+      STATION_ID: "B"
+      STATION_NAME: "乙站"
+      STATION_HOST: "0.0.0.0"
+      STATION_PORT: "8080"
+      CONSULT_LIB_ROOT: "/data/consult"
+      STATION_ADVERTISE_URL: "http://station-b:8080"
+      MERGE_RATE_BYTES_PER_SEC: "2097152"
+      CONSULT_DEFAULT_TICKET: "WO-CONSULT-MERGE-20261211"
+    volumes:
+      - station-b-data:/data/consult
+    ports:
+      - "18082:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).status==200 else 1)"]
+      interval: "2s"
+      timeout: "5s"
+      retries: 30
+      start_period: "5s"
+    restart: "unless-stopped"
+
+  merge-console:
+    image: consultnet:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: consult-merge-console
+    command:
+      - "python"
+      - "-m"
+      - "consultnet.console"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8088"
+      - "--a-url"
+      - "http://station-a:8080"
+      - "--b-url"
+      - "http://station-b:8080"
+      - "--rate-bps"
+      - "2097152"
+    depends_on:
+      station-a:
+        condition: service_healthy
+      station-b:
+        condition: service_healthy
+    ports:
+      - "18083:8088"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8088/health', timeout=3).status==200 else 1)"]
+      interval: "2s"
+      timeout: "5s"
+      retries: 30
+      start_period: "5s"
+    restart: "unless-stopped"
+
+volumes:
+  station-a-data:
+    name: consult-merge-station-a-data
+  station-b-data:
+    name: consult-merge-station-b-data

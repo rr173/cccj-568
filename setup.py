@@ -26,6 +26,7 @@ setup(
 
 	# Include additional files into the package
 	include_package_data=True,
+	package_data={"consultnet": ["web/index.html"]},
 
 
 	# Details
@@ -49,6 +50,8 @@ setup(
 			'minidump = minidump.__main__:run',
 			'minidump-delta = minidump.delta:main',
 			'minidump-consult = minidump.consult:main',
+			'consultnet-station = consultnet.station:main',
+			'consultnet-console = consultnet.console:main',
 		],
 	}
 )

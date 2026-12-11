@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会诊库 · 在线合流入口（甲站 / 乙站）</title>
+<style>
+  :root {
+    --bg:#0f172a; --panel:#111c33; --panel2:#16233f; --line:#263456;
+    --text:#e6edf7; --muted:#93a4c3; --accent:#38bdf8; --ok:#34d399;
+    --warn:#fbbf24; --bad:#f87171; --a:#60a5fa; --b:#c084fc;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { padding:14px 22px; border-bottom:1px solid var(--line);
+           display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+           background:linear-gradient(90deg,#0b1226,#132042); }
+  header h1 { font-size:18px; margin:0; font-weight:700; letter-spacing:.5px; }
+  header .sub { color:var(--muted); font-size:12px; }
+  .status-pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px;
+                 border-radius:999px; border:1px solid var(--line); font-size:12px;
+                 background:var(--panel2); }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+  .dot.up { background:var(--ok); box-shadow:0 0 8px var(--ok); }
+  .dot.down { background:var(--bad); }
+  main { max-width:1280px; margin:0 auto; padding:18px 22px 60px; }
+  section.card { background:var(--panel); border:1px solid var(--line);
+                 border-radius:12px; padding:18px 20px; margin-bottom:18px; }
+  h2 { font-size:15px; margin:0 0 14px; display:flex; align-items:center; gap:8px; }
+  h2 .step { background:var(--accent); color:#06283d; border-radius:8px;
+             width:22px; height:22px; display:inline-flex; align-items:center;
+             justify-content:center; font-size:13px; font-weight:800; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+          gap:14px; }
+  label.field { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+  select, input[type=number], input[type=text] {
+    width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--line);
+    background:var(--panel2); color:var(--text); font-size:13px; }
+  select:focus, input:focus { outline:2px solid rgba(56,189,248,.35); border-color:var(--accent); }
+  button { cursor:pointer; border:0; border-radius:8px; padding:9px 16px; font-size:13px;
+           font-weight:600; background:var(--accent); color:#06283d; transition:.15s; }
+  button:hover:not(:disabled) { filter:brightness(1.1); transform:translateY(-1px); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.ghost { background:var(--panel2); color:var(--text); border:1px solid var(--line); }
+  button.ok { background:var(--ok); color:#053524; }
+  button.warn { background:var(--warn); color:#3a2a00; }
+  button.a { background:var(--a); color:#081a33; }
+  button.b { background:var(--b); color:#2a0a44; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  .hint { color:var(--muted); font-size:12px; }
+  .match-ok { color:var(--ok); font-weight:700; }
+  .match-bad { color:var(--bad); font-weight:700; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:8px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line);
+           vertical-align:top; }
+  th { color:var(--muted); font-weight:600; position:sticky; top:0; background:var(--panel); }
+  td.mono, .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+                   font-size:11.5px; word-break:break-all; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px;
+           font-weight:700; white-space:nowrap; }
+  .b-consensus { background:rgba(52,211,153,.16); color:var(--ok); }
+  .b-adopt_a { background:rgba(96,165,250,.18); color:var(--a); }
+  .b-adopt_b { background:rgba(192,132,252,.18); color:var(--b); }
+  .b-pending { background:rgba(251,191,36,.18); color:var(--warn); }
+  .b-resolved_a { background:rgba(96,165,250,.3); color:#dbeafe; }
+  .b-resolved_b { background:rgba(192,132,252,.3); color:#f3e8ff; }
+  .b-removed { background:rgba(248,113,113,.16); color:var(--bad); }
+  .b-present { background:rgba(52,211,153,.14); color:var(--ok); }
+  .scroll { max-height:520px; overflow:auto; border:1px solid var(--line); border-radius:10px; }
+  .progress-wrap { height:10px; background:var(--panel2); border-radius:999px; overflow:hidden;
+                   border:1px solid var(--line); margin:10px 0; }
+  .progress-bar { height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--ok));
+                  transition:width .4s; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:12.5px; }
+  .kv dt { color:var(--muted); } .kv dd { margin:0; }
+  .side-card { border:1px solid var(--line); border-radius:10px; padding:12px;
+              background:var(--panel2); flex:1; min-width:260px; }
+  .side-card.a { border-color:rgba(96,165,250,.5); }
+  .side-card.b { border-color:rgba(192,132,252,.5); }
+  .side-card h3 { margin:0 0 8px; font-size:13px; }
+  .side-actions { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+  .toast { position:fixed; right:20px; bottom:20px; max-width:420px; padding:12px 16px;
+           border-radius:10px; background:#1b2947; border:1px solid var(--line);
+           box-shadow:0 10px 30px rgba(0,0,0,.45); z-index:50; font-size:13px;
+           opacity:0; transform:translateY(10px); transition:.25s; pointer-events:none; }
+  .toast.show { opacity:1; transform:none; }
+  .toast.err { border-color:var(--bad); } .toast.ok { border-color:var(--ok); }
+  .hidden { display:none !important; }
+  .mini-link { color:var(--accent); text-decoration:none; }
+  .mini-link:hover { text-decoration:underline; }
+  .muted { color:var(--muted); }
+  .flex { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .spacer { flex:1; }
+  code { background:var(--panel2); padding:1px 5px; border-radius:5px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>会诊库 · 在线合流入口</h1>
+    <div class="sub">甲站（A）与乙站（B）从同一份起始视图出发，逐项三方对照合并；分歧留待人工核对</div>
+  </div>
+  <span class="status-pill"><span class="dot" id="dot-a"></span>甲站 A <span id="st-a" class="muted">检测中…</span></span>
+  <span class="status-pill"><span class="dot" id="dot-b"></span>乙站 B <span id="st-b" class="muted">检测中…</span></span>
+  <span class="status-pill"><span class="dot up"></span>合流入口</span>
+  <div class="spacer"></div>
+  <button class="ghost" id="btn-refresh-status">刷新状态</button>
+</header>
+
+<main>
+  <!-- 步骤 1：选择工单与共同起始视图 -->
+  <section class="card">
+    <h2><span class="step">1</span>选择两张要合流的工单，以及两站保存的同一份起始视图</h2>
+    <div class="grid">
+      <div>
+        <label class="field">甲站工单</label>
+        <select id="a-ticket"></select>
+        <label class="field" style="margin-top:10px">甲站起始视图（内容相同的保留视图）</label>
+        <select id="a-view"></select>
+      </div>
+      <div>
+        <label class="field">乙站工单（合流后的合并工单由乙站承接）</label>
+        <select id="b-ticket"></select>
+        <label class="field" style="margin-top:10px">乙站起始视图</label>
+        <select id="b-view"></select>
+      </div>
+      <div>
+        <label class="field">合流复制限速（MiB/s，验收要求 2）</label>
+        <input type="number" id="rate-mib" value="2" min="0.1" step="0.5">
+        <div class="hint" style="margin-top:8px">限速只作用于合流复制的原件字节；两站批次与目录查询不受影响。</div>
+        <div class="row">
+          <button id="btn-plan">生成合并预览</button>
+          <span id="baseline-match" class="hint"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 步骤 2：对照预览 -->
+  <section class="card hidden" id="plan-card">
+    <h2><span class="step">2</span>对照共同清单逐项合并（预览，不改动任何站）</h2>
+    <div class="flex" id="plan-counts"></div>
+    <div class="scroll" style="margin-top:12px">
+      <table>
+        <thead><tr>
+          <th style="width:170px">附件名</th><th>共同清单（起始视图）</th>
+          <th>甲站当前</th><th>乙站当前</th><th style="width:120px">判定</th>
+          <th>合并结果</th>
+        </tr></thead>
+        <tbody id="plan-body"></tbody>
+      </table>
+    </div>
+    <div class="row">
+      <button class="ok" id="btn-start">确认无误，开始合流</button>
+      <span class="hint">合流期间两站客户入口照常接收批次与目录查询；完成后甲站自动接管代理到乙站。</span>
+    </div>
+  </section>
+
+  <!-- 步骤 3：合流进度 -->
+  <section class="card hidden" id="job-card">
+    <h2><span class="step">3</span>合流作业 <span class="mono" id="job-id"></span></h2>
+    <dl class="kv" id="job-kv"></dl>
+    <div class="progress-wrap"><div class="progress-bar" id="job-bar"></div></div>
+    <div class="flex">
+      <span class="badge b-pending" id="job-phase">—</span>
+      <span class="hint" id="job-progress-text"></span>
+      <div class="spacer"></div>
+      <button class="ghost" id="btn-job-refresh">刷新作业</button>
+    </div>
+    <div class="scroll" style="max-height:180px;margin-top:10px">
+      <table><thead><tr><th>时间</th><th>事件</th><th>详情</th></tr></thead>
+      <tbody id="event-body"></tbody></table>
+    </div>
+  </section>
+
+  <!-- 步骤 4：待核对裁决 -->
+  <section class="card hidden" id="resolve-card">
+    <h2><span class="step">4</span>人工核对分歧项：分别取回两侧原件（或看到一侧已撤下），选定最终侧</h2>
+    <div id="pending-list"></div>
+    <div class="hint" id="resolve-foot"></div>
+  </section>
+
+  <!-- 合并目录 -->
+  <section class="card">
+    <h2>乙站合并工单当前目录（接管后两个客户入口均使用此目录）
+      <div class="spacer"></div>
+      <button class="ghost" id="btn-dir-refresh">刷新目录</button>
+      <label class="hint" style="display:flex;align-items:center;gap:6px">
+        <input type="checkbox" id="dir-auto" checked style="width:auto"> 自动刷新</label>
+    </h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th style="width:220px">附件名</th><th>大小</th><th>SHA-256</th>
+          <th style="width:110px">状态</th><th>取回</th></tr></thead>
+        <tbody id="dir-body"><tr><td colspan="5" class="muted">选择工单后点击“刷新目录”。</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = { stations:null, plan:null, jobId:null, job:null, pollTimer:null, dirTimer:null };
+
+function toast(msg, kind) {
+  const t = $("toast"); t.textContent = msg;
+  t.className = "toast show " + (kind || "");
+  clearTimeout(t._timer); t._timer = setTimeout(() => t.className = "toast", 4200);
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function fmtSize(n) {
+  if (n == null) return "—";
+  if (n >= 1048576) return (n/1048576).toFixed(2) + " MiB";
+  if (n >= 1024) return (n/1024).toFixed(1) + " KiB";
+  return n + " B";
+}
+function shortSha(s) { return s ? s.slice(0,16) + "…" : "—"; }
+function refCell(ref, station, ticket, name) {
+  if (!ref) return '<span class="badge b-removed">未持有 / 已撤下</span>';
+  const url = `/api/up/${station}/v1/tickets/${encodeURIComponent(ticket)}/attachments/${encodeURIComponent(name)}/bytes`;
+  return `<span class="mono">${esc(shortSha(ref.sha256))}</span> <span class="muted">${fmtSize(ref.size)}</span><br>
+          <a class="mini-link" href="${url}" target="_blank">取回原件 ↓</a>`;
+}
+function classBadge(c) {
+  const map = {consensus:["b-consensus","两侧一致 · 采用"], adopt_a:["b-adopt_a","仅甲不同 · 采用甲"],
+               adopt_b:["b-adopt_b","仅乙不同 · 采用乙"], pending:["b-pending","双方不同 · 待核对"],
+               resolved_a:["b-resolved_a","已裁决 · 采用甲"], resolved_b:["b-resolved_b","已裁决 · 采用乙"]};
+  const [cls, text] = map[c] || ["b-consensus", c];
+  return `<span class="badge ${cls}">${text}</span>`;
+}
+
+async function api(path, opts) {
+  const resp = await fetch(path, opts || {});
+  let data = null;
+  try { data = await resp.json(); } catch (e) { /* non-json */ }
+  if (!resp.ok || (data && data.ok === false)) {
+    const msg = (data && data.error && data.error.message) || (`HTTP ${resp.status}`);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function loadStations() {
+  try {
+    const data = await api("/api/stations");
+    state.stations = data;
+    renderStationStatus("a", data.a);
+    renderStationStatus("b", data.b);
+    populateSelects();
+  } catch (e) {
+    $("dot-a").className = "dot down"; $("dot-b").className = "dot down";
+    $("st-a").textContent = "入口不可达"; $("st-b").textContent = "入口不可达";
+  }
+}
+function renderStationStatus(sid, brief) {
+  const dot = $("dot-" + sid), txt = $("st-" + sid);
+  if (brief && brief.reachable) {
+    dot.className = "dot up";
+    const mode = brief.health && brief.health.mode ? ` · ${brief.health.mode}` : "";
+    txt.textContent = `在线${mode} · ${(brief.tickets||[]).length} 工单`;
+  } else {
+    dot.className = "dot down";
+    txt.textContent = "不可达";
+  }
+}
+function populateSelects() {
+  const fillTickets = (sel, brief) => {
+    const cur = sel.value;
+    sel.innerHTML = "";
+    (brief && brief.tickets || []).forEach(t => {
+      const o = document.createElement("option");
+      o.value = t.ticket; o.textContent = `${t.ticket}（${t.attachments} 个附件）`;
+      sel.appendChild(o);
+    });
+    if (cur) sel.value = cur;
+  };
+  fillTickets($("a-ticket"), state.stations.a);
+  fillTickets($("b-ticket"), state.stations.b);
+  fillViews();
+}
+function fillViews() {
+  const fill = (ticketSel, viewSel, brief) => {
+    const ticket = ticketSel.value;
+    const cur = viewSel.value;
+    viewSel.innerHTML = "";
+    const views = (brief && brief.views || []).filter(v => !ticket || v.ticket === ticket);
+    views.forEach(v => {
+      const o = document.createElement("option");
+      o.value = v.id;
+      o.textContent = `${v.id} · ${v.attachments.length} 项 · ${v.created_at || ""}`;
+      viewSel.appendChild(o);
+    });
+    if (cur) viewSel.value = cur;
+  };
+  fill($("a-ticket"), $("a-view"), state.stations.a);
+  fill($("b-ticket"), $("b-view"), state.stations.b);
+}
+["a-ticket","b-ticket"].forEach(id => $(id).addEventListener("change", fillViews));
+
+async function makePlan() {
+  const payload = {
+    a_ticket: $("a-ticket").value, b_ticket: $("b-ticket").value,
+    a_view: $("a-view").value, b_view: $("b-view").value,
+  };
+  if (!payload.a_ticket || !payload.b_ticket || !payload.a_view || !payload.b_view) {
+    return toast("请先选择两站工单与起始视图", "err");
+  }
+  $("btn-plan").disabled = true;
+  try {
+    const data = await api("/api/merge/plan", {method:"POST",
+      headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+    state.plan = data.plan;
+    const m = $("baseline-match");
+    if (data.baseline_match) {
+      m.innerHTML = `<span class="match-ok">✓ 两份起始视图内容相同（指纹 ${esc(data.plan.baseline_fingerprint.slice(0,16))}…）</span>`;
+    } else {
+      m.innerHTML = `<span class="match-bad">✗ 两份起始视图不一致，不能合流</span>`;
+    }
+    renderPlan(data.plan, payload);
+    $("plan-card").classList.remove("hidden");
+    $("plan-card").scrollIntoView({behavior:"smooth", block:"start"});
+  } catch (e) { toast("预览失败：" + e.message, "err"); }
+  finally { $("btn-plan").disabled = false; }
+}
+function renderPlan(plan, sel) {
+  const c = plan.counts;
+  $("plan-counts").innerHTML = [
+    ["合计", c.total, ""],
+    ["两侧一致采用", c.consensus, "b-consensus"],
+    ["仅甲不同·采用甲", c.adopt_a, "b-adopt_a"],
+    ["仅乙不同·采用乙", c.adopt_b, "b-adopt_b"],
+    ["待核对", c.pending, "b-pending"],
+  ].map(([k,n,cls]) => `<span class="badge ${cls||"b-consensus"}">${k}：${n}</span>`).join("");
+  $("plan-body").innerHTML = plan.items.map(it => {
+    const final = it.pending
+      ? '<span class="badge b-pending">不自动采用，留待核对</span>'
+      : (it.final ? `<span class="mono">${esc(shortSha(it.final.sha256))}</span> <span class="muted">${fmtSize(it.final.size)}</span>`
+                  : '<span class="badge b-removed">撤下（不存在）</span>');
+    return `<tr>
+      <td class="mono"><strong>${esc(it.name)}</strong></td>
+      <td>${refCell(it.base)}</td>
+      <td>${refCell(it.a, "a", sel.a_ticket, it.name)}</td>
+      <td>${refCell(it.b, "b", sel.b_ticket, it.name)}</td>
+      <td>${classBadge(it.classification)}</td>
+      <td>${final}</td></tr>`;
+  }).join("");
+}
+
+async function startJob() {
+  if (!state.plan) return toast("请先生成合并预览", "err");
+  const rateMib = parseFloat($("rate-mib").value) || 2;
+  const payload = {
+    a_ticket: $("a-ticket").value, b_ticket: $("b-ticket").value,
+    a_view: $("a-view").value, b_view: $("b-view").value,
+    rate_bps: Math.round(rateMib * 1024 * 1024),
+  };
+  $("btn-start").disabled = true;
+  try {
+    const data = await api("/api/merge/jobs", {method:"POST",
+      headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+    state.jobId = data.job.id; state.job = data.job;
+    $("job-id").textContent = state.jobId;
+    $("job-card").classList.remove("hidden");
+    $("resolve-card").classList.remove("hidden");
+    $("job-card").scrollIntoView({behavior:"smooth", block:"start"});
+    toast("合流作业已启动：" + state.jobId, "ok");
+    pollJob();
+    if (!state.pollTimer) state.pollTimer = setInterval(pollJob, 1000);
+    loadDirectory();
+  } catch (e) { toast("启动合流失败：" + e.message, "err"); }
+  finally { $("btn-start").disabled = false; }
+}
+
+async function pollJob() {
+  if (!state.jobId) return;
+  try {
+    const data = await api(`/api/merge/jobs/${encodeURIComponent(state.jobId)}`);
+    state.job = data.job; renderJob(state.job);
+    renderResolutions(state.job);
+    if (["completed","resolved","failed"].includes(state.job.status)) {
+      clearInterval(state.pollTimer); state.pollTimer = null;
+      if (state.job.status === "failed") toast("合流失败：" + (state.job.error||""), "err");
+      else { toast("合流与接管完成，可在下方核对分歧项", "ok"); loadDirectory(); }
+    }
+  } catch (e) { /* transient */ }
+}
+function renderJob(j) {
+  $("job-phase").textContent = `${j.status} / ${j.phase}`;
+  const p = j.progress || {};
+  const pct = p.items_total ? Math.round(100 * (p.items_decided||0) / p.items_total) : 0;
+  // 字节维度进度：以计划需要复制量不可知时，用已复制与限速统计展示。
+  $("job-bar").style.width = Math.max(6, pct) + "%";
+  $("job-progress-text").textContent =
+    `条目 ${p.items_decided||0}/${p.items_total||0}；已复制 blob ${p.blobs_replicated||0} 个 / ${fmtSize(p.replicated_bytes||0)}；` +
+    `限速传输 ${fmtSize(p.throttled_bytes||0)}；当前：${p.current_name || "—"}` +
+    (j.cutover ? `；甲站已代理 → ${esc(j.cutover.target_url)}（第 ${j.cutover.rounds} 轮收敛）` : "");
+  const kv = $("job-kv");
+  kv.innerHTML = "";
+  const rows = [
+    ["作业编号", j.id], ["甲站", `${j.a?.ticket} / 视图 ${j.a?.view_id}`],
+    ["乙站", `${j.b?.ticket} / 视图 ${j.b?.view_id}`],
+    ["限速", `${fmtSize(j.rate_bps)}/s`],
+    ["判定计数", JSON.stringify(j.counts || {})],
+    ["错误", j.error || "—"],
+  ];
+  rows.forEach(([k,v]) => {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.className = "mono"; dd.textContent = String(v);
+    kv.appendChild(dt); kv.appendChild(dd);
+  });
+  api(`/api/merge/jobs/${encodeURIComponent(j.id)}`).then(d => {
+    // 事件列表通过 B 直连没有独立代理路由，用作业接口内不含 events；
+    // 控制台未代理 events 文件，这里仅展示状态（事件证据在验收报告中）。
+  }).catch(()=>{});
+}
+
+function sideCard(jid, item, side, label, stationTicket) {
+  const sd = item.sides[side];
+  const isA = side === "a";
+  if (sd.state === "removed" || !sd.ref) {
+    return `<div class="side-card ${side}">
+      <h3 class="${isA ? "" : ""}">${label}：<span class="badge b-removed">已撤下</span></h3>
+      <div class="muted">该站当前目录中没有 <code>${esc(item.name)}</code>，没有原件可取回。</div>
+      <div class="side-actions">
+        <button class="${side}" onclick="resolveItem('${esc(jid)}','${esc(item.name)}','${side}')">采用${isA?"甲":"乙"}侧（撤下）为最终结果</button>
+      </div></div>`;
+  }
+  const url = `/api/merge/jobs/${encodeURIComponent(jid)}/items/${encodeURIComponent(item.name)}/side/${side}/bytes`;
+  return `<div class="side-card ${side}">
+    <h3>${label}：<span class="badge b-present">持有原件</span></h3>
+    <div class="mono">${esc(sd.ref.sha256)}</div>
+    <div class="muted">大小 ${fmtSize(sd.ref.size)}</div>
+    <div class="side-actions">
+      <a class="mini-link" href="${url}" target="_blank"><button type="button" class="ghost">逐字节取回${isA?"甲":"乙"}侧原件 ↓</button></a>
+      <button class="${side}" onclick="resolveItem('${esc(jid)}','${esc(item.name)}','${side}')">采用${isA?"甲":"乙"}侧为最终结果</button>
+    </div></div>`;
+}
+function renderResolutions(j) {
+  const list = $("pending-list");
+  const pendings = (j.items || []).filter(it => it.pending || it.resolution);
+  if (!pendings.length) {
+    list.innerHTML = `<p class="hint">当前没有待核对项。所有分歧已按规则自动合并；若存在双方均偏离共同清单的条目，会在这里出现。</p>`;
+    $("resolve-foot").textContent = "";
+    return;
+  }
+  list.innerHTML = pendings.map(it => {
+    if (it.resolution) {
+      const ch = it.resolution.choice;
+      return `<div class="side-card" style="margin-bottom:12px;border-color:var(--ok)">
+        <h3><span class="mono">${esc(it.name)}</span> ${classBadge("resolved_" + ch)}
+        <span class="muted"> 已于 ${esc(it.resolution.at||"")} 裁决：${ch==="a"?"甲":"乙"}侧（${it.resolution.final_state==="removed"?"撤下":fmtSize((it.resolution.final||{}).size)}）</span></h3></div>`;
+    }
+    return `<div style="margin-bottom:16px">
+      <div class="flex" style="margin-bottom:8px"><strong class="mono">${esc(it.name)}</strong>
+        ${classBadge("pending")}
+        <span class="hint">共同清单：${it.base ? shortSha(it.base.sha256)+" / "+fmtSize(it.base.size) : "无此项"}</span></div>
+      <div class="flex">
+        ${sideCard(j.id, it, "a", "甲站结果", $("a-ticket").value)}
+        ${sideCard(j.id, it, "b", "乙站结果", $("b-ticket").value)}
+      </div></div>`;
+  }).join("");
+  const remaining = pendings.filter(it => it.pending).length;
+  $("resolve-foot").textContent = remaining
+    ? `还有 ${remaining} 项待核对。裁决只影响该附件；其他附件保持原有合并结果。`
+    : "全部待核对项已裁决，合并工单即为最终视图。";
+}
+window.resolveItem = async function(jid, name, choice) {
+  if (!confirm(`确认将 ${name} 的最终结果选为${choice==="a"?"甲":"乙"}站一侧？`)) return;
+  try {
+    await api(`/api/merge/jobs/${encodeURIComponent(jid)}/resolve`, {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name, choice})});
+    toast(`已采用${choice==="a"?"甲":"乙"}侧：${name}`, "ok");
+    await pollJob(); loadDirectory();
+  } catch (e) { toast("裁决失败：" + e.message, "err"); }
+};
+
+async function loadDirectory() {
+  const ticket = $("b-ticket").value;
+  if (!ticket) return;
+  try {
+    const data = await api(`/api/up/b/v1/tickets/${encodeURIComponent(ticket)}/directory`);
+    const rows = (data.attachments || []).map(it => {
+      const url = `/api/up/b/v1/tickets/${encodeURIComponent(ticket)}/attachments/${encodeURIComponent(it.name)}/bytes`;
+      return `<tr><td class="mono"><strong>${esc(it.name)}</strong></td>
+        <td>${fmtSize(it.size)}</td><td class="mono">${esc(it.sha256)}</td>
+        <td><span class="badge b-present">当前目录</span></td>
+        <td><a class="mini-link" href="${url}" target="_blank">取回 ↓</a></td></tr>`;
+    });
+    (data.pending || []).forEach(p => {
+      rows.push(`<tr style="background:rgba(251,191,36,.07)">
+        <td class="mono"><strong>${esc(p.name)}</strong></td><td>—</td><td>—</td>
+        <td>${classBadge("pending")}</td>
+        <td><a class="mini-link" href="#resolve-card">前往裁决 ↑</a></td></tr>`);
+    });
+    $("dir-body").innerHTML = rows.join("") ||
+      '<tr><td colspan="5" class="muted">目录为空</td></tr>';
+  } catch (e) {
+    $("dir-body").innerHTML = `<tr><td colspan="5" class="match-bad">目录查询失败：${esc(e.message)}</td></tr>`;
+  }
+}
+
+$("btn-plan").addEventListener("click", makePlan);
+$("btn-start").addEventListener("click", startJob);
+$("btn-job-refresh").addEventListener("click", pollJob);
+$("btn-dir-refresh").addEventListener("click", loadDirectory);
+$("btn-refresh-status").addEventListener("click", loadStations);
+$("dir-auto").addEventListener("change", e => {
+  if (e.target.checked) { if (!state.dirTimer) state.dirTimer = setInterval(loadDirectory, 2000); }
+  else { clearInterval(state.dirTimer); state.dirTimer = null; }
+});
+setInterval(() => { if (!state.jobId || ["completed","resolved","failed"].includes(state.job && state.job.status)) loadStations(); }, 5000);
+state.dirTimer = setInterval(loadDirectory, 2500);
+loadStations().then(loadDirectory);
+</script>
+</body>
+</html>

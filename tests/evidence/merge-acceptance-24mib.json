@@ -1,0 +1,88 @@
+{
+  "title": "consultnet 在线合流题面验收证据（本机 local 进程拓扑，等价独立容器+独立卷）",
+  "command": "python3 tests/merge_harness.py acceptance --mode local --resolve-side a",
+  "ok": true,
+  "checks_passed": 1017,
+  "failures": [],
+  "config": {
+    "big_mib": 24,
+    "rate_mibps": 2.0,
+    "client_duration": 40,
+    "client_interval_ms": 250,
+    "query_interval_ms": 100,
+    "resolve_side": "a"
+  },
+  "merge_wall_seconds": 52.53,
+  "conflict_injection": {
+    "elapsed_ms": 76.95,
+    "a_status": 200,
+    "b_status": 200,
+    "a_seq": 15,
+    "b_seq": 15,
+    "wall": 1796975400.0533843
+  },
+  "big_original": {
+    "name": "a-big-unique.dmp",
+    "sha256": "025ce0586a819e70156f20b23288a60fb7c47943a5286eaf05d9716b99b2ea70",
+    "size": 25165824
+  },
+  "big_transfer": {
+    "elapsed_seconds": 11.928,
+    "throttle_wait_seconds": 11.64,
+    "wire_bytes": 25165824,
+    "observed_mib_per_s": 2.012
+  },
+  "job_rate_stats": {
+    "rate_bps": 2097152,
+    "burst_bytes": 262144,
+    "paced_bytes": 28806667,
+    "wait_seconds": 11.639999,
+    "chunks": 546,
+    "average_paced_bps": 2474799
+  },
+  "convergence_rounds": 12,
+  "client_stats": {
+    "a": {
+      "batches": 160,
+      "ok": 160,
+      "failed": 0,
+      "max_latency_ms": 74.61,
+      "p95_latency_ms": 46.23,
+      "over_3s": 0,
+      "confirmed_during_merge": 156,
+      "failures": []
+    },
+    "b": {
+      "batches": 155,
+      "ok": 155,
+      "failed": 0,
+      "max_latency_ms": 412.57,
+      "p95_latency_ms": 306.68,
+      "over_3s": 0,
+      "confirmed_during_merge": 151,
+      "failures": []
+    }
+  },
+  "query_stats": {
+    "a": {
+      "queries": 440,
+      "ok": 440,
+      "failed": 0,
+      "max_latency_ms": 15.76,
+      "over_3s": 0,
+      "errors": []
+    },
+    "b": {
+      "queries": 399,
+      "ok": 399,
+      "failed": 0,
+      "max_latency_ms": 267.2,
+      "over_3s": 0,
+      "errors": []
+    }
+  },
+  "merged_directory_entries_before_resolve": 319,
+  "resolve_side": "a (server.dmp 采用甲站新版；随后甲站进程关闭且 a-lib 整体移动为 a-lib.unmounted)",
+  "a_storage_unmounted_to": "/tmp/merge-full/a-lib.unmounted",
+  "job_id": "MJ-20261211T074959Z-23369f"
+}
