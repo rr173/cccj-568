@@ -15,3 +15,6 @@ rebuild: clean
 
 build:
 	python3 setup.py install
+
+test-delta:
+	python3 tests/test_delta.py
